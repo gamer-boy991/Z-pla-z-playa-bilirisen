@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Zıpla ve Kaç!</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: linear-gradient(to top, #87CEEB, #fff);
+    font-family: Arial, sans-serif;
+  }
+  canvas {
+    display: block;
+    margin: 0 auto;
+    background: #87CEEB;
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Mobil uyumlu boyut
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// Oyun Değişkenleri
+let gravity = 0.7;
+let score = 0;
+let gameOver = false;
+
+// Karakter
+const player = {
+    x: canvas.width * 0.1,
+    y: canvas.height - 100,
+    width: 50,
+    height: 50,
+    dy: 0,
+    jumpForce: -15,
+    color: "#FF4500"
+};
+
+// Engeller
+let obstacles = [];
+let obstacleFrequency = 1800; // ms
+function createObstacle() {
+    let height = Math.random() * (canvas.height * 0.3) + 50;
+    obstacles.push({
+        x: canvas.width,
+        y: canvas.height - height,
+        width: 50,
+        height: height,
+        color: "#228B22",
+        passed: false
+    });
+}
+
+// Zıplama
+function jump() {
+    if (player.y >= canvas.height - player.height) {
+        player.dy = player.jumpForce;
+    }
+}
+
+// Çarpışma Kontrolü
+function checkCollision(rect1, rect2) {
+    return (
+        rect1.x < rect2.x + rect2.width &&
+        rect1.x + rect1.width > rect2.x &&
+        rect1.y < rect2.y + rect2.height &&
+        rect1.y + rect1.height > rect2.y
+    );
+}
+
+// Oyun Döngüsü
+function update() {
+    if (gameOver) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Arka plan çiz (bulutlar ekledim)
+    ctx.fillStyle = "#87CEEB";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#fff";
+    for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.arc(100*i + (Date.now()/50)%canvas.width, 100, 50, 0, Math.PI*2);
+        ctx.fill();
+    }
+
+    // Karakter hareketi
+    player.dy += gravity;
+    player.y += player.dy;
+    if (player.y > canvas.height - player.height) player.y = canvas.height - player.height;
+
+    // Engeller
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+        let obs = obstacles[i];
+        obs.x -= 6; // hız
+
+        // Engeli çiz
+        ctx.fillStyle = obs.color;
+        ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+        // Çarpışma kontrolü
+        if (checkCollision(player, obs)) {
+            gameOver = true;
+            setTimeout(() => alert("Oyun Bitti! Skorun: " + score), 10);
+            setTimeout(() => location.reload(), 50);
+        }
+
+        // Skoru artır
+        if (!obs.passed && obs.x + obs.width < player.x) {
+            score++;
+            obs.passed = true;
+        }
+
+        // Ekrandan çıkan engeli sil
+        if (obs.x + obs.width < 0) obstacles.splice(i, 1);
+    }
+
+    // Karakteri çiz (tatlı bir kare)
+    ctx.fillStyle = player.color;
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+
+    // Skoru göster
+    ctx.fillStyle = "#000";
+    ctx.font = "30px Arial";
+    ctx.fillText("Skor: " + score, 20, 50);
+
+    requestAnimationFrame(update);
+}
+
+// Engel oluştur
+setInterval(createObstacle, obstacleFrequency);
+
+// Kontroller
+window.addEventListener("keydown", jump);
+window.addEventListener("mousedown", jump);
+window.addEventListener("touchstart", jump);
+
+// Ekran boyutu değişirse
+window.addEventListener("resize", () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    player.y = canvas.height - player.height;
+});
+
+update();
+</script>
+</body>
+</html>
